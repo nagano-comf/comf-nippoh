@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>業務日報システム</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="screen">
+            <div class="login-container">
+                <h1>業務日報システム</h1>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="username">ユーザー名:</label>
+                        <input type="text" id="username" name="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">パスワード:</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">ログイン</button>
+                    <div id="loginError" class="error-message"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Screen -->
+        <div id="mainScreen" class="screen hidden">
+            <header class="header">
+                <h1>業務日報システム</h1>
+                <div class="user-info">
+                    <span id="userDisplayName"></span>
+                    <button id="logoutBtn" class="btn btn-secondary">ログアウト</button>
+                </div>
+            </header>
+
+            <main class="main-content">
+                <div class="tabs">
+                    <button id="reportTab" class="tab-button active">日報入力</button>
+                    <button id="listTab" class="tab-button">日報一覧</button>
+                </div>
+
+                <!-- Report Form Tab -->
+                <div id="reportContent" class="tab-content">
+                    <div class="report-form-container">
+                        <h2>日報入力</h2>
+                        <form id="reportForm">
+                            <div class="form-group">
+                                <label for="reportDate">日付:</label>
+                                <input type="date" id="reportDate" name="reportDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="workContent">作業内容:</label>
+                                <textarea id="workContent" name="workContent" rows="8" required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="hoursWorked">作業時間:</label>
+                                <input type="number" id="hoursWorked" name="hoursWorked" min="0" max="24" step="0.25" value="8">
+                            </div>
+                            <div class="form-group">
+                                <label for="comments">コメント:</label>
+                                <textarea id="comments" name="comments" rows="3"></textarea>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">保存</button>
+                                <button type="button" id="clearForm" class="btn btn-secondary">クリア</button>
+                            </div>
+                            <div id="reportError" class="error-message"></div>
+                            <div id="reportSuccess" class="success-message"></div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Report List Tab -->
+                <div id="listContent" class="tab-content hidden">
+                    <div class="list-container">
+                        <h2>日報一覧</h2>
+                        <div class="list-controls">
+                            <div class="filter-controls">
+                                <label for="startDate">開始日:</label>
+                                <input type="date" id="startDate">
+                                <label for="endDate">終了日:</label>
+                                <input type="date" id="endDate">
+                                <button id="filterBtn" class="btn btn-secondary">絞込</button>
+                                <button id="clearFilter" class="btn btn-secondary">クリア</button>
+                            </div>
+                        </div>
+                        <div id="reportsList" class="reports-list">
+                            <!-- Reports will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

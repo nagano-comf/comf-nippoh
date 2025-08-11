@@ -1,0 +1,163 @@
+const express = require('express');
+const { query } = require('../db/database');
+const { requireAuth } = require('./auth');
+
+const router = express.Router();
+
+// Apply authentication middleware to all routes
+router.use(requireAuth);
+
+// Get all reports for the current user
+router.get('/', async (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const { page = 1, limit = 10, startDate, endDate } = req.query;
+        
+        let queryText = `
+            SELECT r.*, u.display_name 
+            FROM reports r 
+            JOIN users u ON r.user_id = u.id 
+            WHERE r.user_id = $1
+        `;
+        const queryParams = [userId];
+        let paramCount = 1;
+
+        // Add date filters if provided
+        if (startDate) {
+            paramCount++;
+            queryText += ` AND r.report_date >= $${paramCount}`;
+            queryParams.push(startDate);
+        }
+
+        if (endDate) {
+            paramCount++;
+            queryText += ` AND r.report_date <= $${paramCount}`;
+            queryParams.push(endDate);
+        }
+
+        queryText += ` ORDER BY r.report_date DESC`;
+
+        // Add pagination
+        const offset = (page - 1) * limit;
+        paramCount += 2;
+        queryText += ` LIMIT $${paramCount - 1} OFFSET $${paramCount}`;
+        queryParams.push(limit, offset);
+
+        const result = await query(queryText, queryParams);
+
+        res.json({
+            reports: result.rows,
+            pagination: {
+                page: parseInt(page),
+                limit: parseInt(limit),
+                total: result.rows.length
+            }
+        });
+    } catch (error) {
+        console.error('Get reports error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Get a specific report by date
+router.get('/date/:date', async (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const { date } = req.params;
+
+        const result = await query(
+            'SELECT * FROM reports WHERE user_id = $1 AND report_date = $2',
+            [userId, date]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Report not found' });
+        }
+
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Get report error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Create a new report
+router.post('/', async (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const { reportDate, workContent, hoursWorked = 0, comments = '' } = req.body;
+
+        if (!reportDate || !workContent) {
+            return res.status(400).json({ error: 'Report date and work content are required' });
+        }
+
+        const result = await query(
+            `INSERT INTO reports (user_id, report_date, work_content, hours_worked, comments) 
+             VALUES ($1, $2, $3, $4, $5) 
+             RETURNING *`,
+            [userId, reportDate, workContent, hoursWorked, comments]
+        );
+
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        if (error.constraint === 'reports_user_id_report_date_key') {
+            return res.status(400).json({ error: 'Report for this date already exists' });
+        }
+        console.error('Create report error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Update an existing report
+router.put('/:id', async (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const reportId = req.params.id;
+        const { workContent, hoursWorked, comments } = req.body;
+
+        if (!workContent) {
+            return res.status(400).json({ error: 'Work content is required' });
+        }
+
+        const result = await query(
+            `UPDATE reports 
+             SET work_content = $1, hours_worked = $2, comments = $3, updated_at = CURRENT_TIMESTAMP 
+             WHERE id = $4 AND user_id = $5 
+             RETURNING *`,
+            [workContent, hoursWorked || 0, comments || '', reportId, userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Report not found or not authorized' });
+        }
+
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Update report error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Delete a report
+router.delete('/:id', async (req, res) => {
+    try {
+        const userId = req.session.userId;
+        const reportId = req.params.id;
+
+        const result = await query(
+            'DELETE FROM reports WHERE id = $1 AND user_id = $2 RETURNING *',
+            [reportId, userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Report not found or not authorized' });
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Delete report error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+module.exports = router;
