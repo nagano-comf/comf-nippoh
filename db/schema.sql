@@ -25,12 +25,10 @@ CREATE TABLE IF NOT EXISTS reports (
 
 -- Sessions table for express-session with connect-pg-simple
 CREATE TABLE IF NOT EXISTS session (
-    sid VARCHAR NOT NULL COLLATE "default",
+    sid VARCHAR NOT NULL COLLATE "default" PRIMARY KEY,
     sess JSON NOT NULL,
     expire TIMESTAMP(6) NOT NULL
-) WITH (OIDS=FALSE);
-
-ALTER TABLE session ADD CONSTRAINT session_pkey PRIMARY KEY (sid) NOT DEFERRABLE INITIALLY IMMEDIATE;
+);
 
 -- Create index on expire for session cleanup
 CREATE INDEX IF NOT EXISTS IDX_session_expire ON session (expire);
