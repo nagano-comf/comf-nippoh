@@ -15,7 +15,7 @@ router.post('/login', async (req, res) => {
 
         // Find user
         const result = await query(
-            'SELECT id, username, password_hash, display_name FROM users WHERE username = $1',
+            'SELECT id, username, password_hash, display_name, is_admin FROM users WHERE username = $1',
             [username]
         );
 
@@ -35,6 +35,7 @@ router.post('/login', async (req, res) => {
         req.session.userId = user.id;
         req.session.username = user.username;
         req.session.displayName = user.display_name;
+        req.session.isAdmin = user.is_admin;
 
         // Save session explicitly before responding
         req.session.save((err) => {
@@ -49,7 +50,8 @@ router.post('/login', async (req, res) => {
                 user: { 
                     id: user.id, 
                     username: user.username, 
-                    displayName: user.display_name 
+                    displayName: user.display_name,
+                    isAdmin: user.is_admin
                 } 
             });
         });
@@ -78,7 +80,8 @@ router.get('/status', (req, res) => {
             user: {
                 id: req.session.userId,
                 username: req.session.username,
-                displayName: req.session.displayName
+                displayName: req.session.displayName,
+                isAdmin: req.session.isAdmin
             }
         });
     } else {

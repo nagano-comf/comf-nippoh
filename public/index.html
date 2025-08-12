@@ -41,6 +41,7 @@
                 <div class="tabs">
                     <button id="reportTab" class="tab-button active">日報入力</button>
                     <button id="listTab" class="tab-button">日報一覧</button>
+                    <button id="usersTab" class="tab-button admin-only hidden">ユーザー管理</button>
                 </div>
 
                 <!-- Report Form Tab -->
@@ -93,7 +94,90 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- User Management Tab -->
+                <div id="usersContent" class="tab-content hidden">
+                    <div class="users-container">
+                        <h2>ユーザー管理</h2>
+                        
+                        <!-- Add User Form -->
+                        <div class="user-form-container">
+                            <h3>新規ユーザー追加</h3>
+                            <form id="userForm">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="newUsername">ユーザー名:</label>
+                                        <input type="text" id="newUsername" name="username" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="newDisplayName">表示名:</label>
+                                        <input type="text" id="newDisplayName" name="displayName" required>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="newPassword">パスワード:</label>
+                                        <input type="password" id="newPassword" name="password" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>
+                                            <input type="checkbox" id="newIsAdmin" name="isAdmin">
+                                            管理者権限
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">ユーザー追加</button>
+                                    <button type="button" id="cancelUserForm" class="btn btn-secondary">キャンセル</button>
+                                </div>
+                            </form>
+                            <div id="userFormError" class="error-message"></div>
+                            <div id="userFormSuccess" class="success-message"></div>
+                        </div>
+
+                        <!-- Users List -->
+                        <div class="users-list-container">
+                            <h3>ユーザー一覧</h3>
+                            <div id="usersList" class="users-list">
+                                <!-- Users will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </main>
+        </div>
+
+        <!-- User Edit Modal -->
+        <div id="userEditModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>ユーザー編集</h3>
+                    <button id="closeUserModal" class="close-btn">&times;</button>
+                </div>
+                <form id="editUserForm">
+                    <input type="hidden" id="editUserId" name="userId">
+                    <div class="form-group">
+                        <label for="editDisplayName">表示名:</label>
+                        <input type="text" id="editDisplayName" name="displayName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPassword">新しいパスワード（変更時のみ）:</label>
+                        <input type="password" id="editPassword" name="password">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="editIsAdmin" name="isAdmin">
+                            管理者権限
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">更新</button>
+                        <button type="button" id="cancelEditUser" class="btn btn-secondary">キャンセル</button>
+                    </div>
+                </form>
+                <div id="editUserError" class="error-message"></div>
+                <div id="editUserSuccess" class="success-message"></div>
+            </div>
         </div>
     </div>
 

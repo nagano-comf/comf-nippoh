@@ -47,9 +47,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 // API Routes
 const { router: authRouter } = require('./routes/auth');
 const reportsRouter = require('./routes/reports');
+const usersRouter = require('./routes/users');
 
 app.use('/api/auth', authRouter);
 app.use('/api/reports', reportsRouter);
+app.use('/api/users', usersRouter);
 
 // Serve main page
 app.get('/', (req, res) => {

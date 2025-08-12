@@ -2,6 +2,7 @@ class NippohApp {
     constructor() {
         this.currentUser = null;
         this.currentEditingReport = null;
+        this.currentEditingUser = null;
         this.init();
     }
 
@@ -32,6 +33,10 @@ class NippohApp {
             this.switchTab('list');
         });
 
+        document.getElementById('usersTab').addEventListener('click', () => {
+            this.switchTab('users');
+        });
+
         // Report form
         document.getElementById('reportForm').addEventListener('submit', (e) => {
             e.preventDefault();
@@ -54,6 +59,37 @@ class NippohApp {
         // Load report when date changes
         document.getElementById('reportDate').addEventListener('change', () => {
             this.loadReportForDate();
+        });
+
+        // User management events
+        document.getElementById('userForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.createUser();
+        });
+
+        document.getElementById('cancelUserForm').addEventListener('click', () => {
+            this.clearUserForm();
+        });
+
+        // User edit modal events
+        document.getElementById('editUserForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.updateUser();
+        });
+
+        document.getElementById('closeUserModal').addEventListener('click', () => {
+            this.closeUserModal();
+        });
+
+        document.getElementById('cancelEditUser').addEventListener('click', () => {
+            this.closeUserModal();
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('userEditModal').addEventListener('click', (e) => {
+            if (e.target.id === 'userEditModal') {
+                this.closeUserModal();
+            }
         });
     }
 
@@ -125,6 +161,10 @@ class NippohApp {
         document.getElementById('loginScreen').classList.add('hidden');
         document.getElementById('mainScreen').classList.remove('hidden');
         document.getElementById('userDisplayName').textContent = this.currentUser.displayName;
+        
+        // Show admin-only elements if user is admin
+        this.toggleAdminElements(this.currentUser.isAdmin);
+        
         this.loadReports();
     }
 
@@ -147,6 +187,10 @@ class NippohApp {
             document.getElementById('listTab').classList.add('active');
             document.getElementById('listContent').classList.remove('hidden');
             this.loadReports();
+        } else if (tabName === 'users') {
+            document.getElementById('usersTab').classList.add('active');
+            document.getElementById('usersContent').classList.remove('hidden');
+            this.loadUsers();
         }
     }
 
@@ -386,6 +430,210 @@ class NippohApp {
 
     hideMessage(element) {
         element.classList.remove('show');
+    }
+
+    // Admin UI toggle
+    toggleAdminElements(isAdmin) {
+        const adminElements = document.querySelectorAll('.admin-only');
+        adminElements.forEach(element => {
+            if (isAdmin) {
+                element.classList.add('show-admin');
+            } else {
+                element.classList.remove('show-admin');
+            }
+        });
+    }
+
+    // User Management Methods
+    async loadUsers() {
+        const usersList = document.getElementById('usersList');
+        usersList.innerHTML = '<div class="loading">読み込み中...</div>';
+
+        try {
+            const response = await fetch('/api/users');
+            const data = await response.json();
+
+            if (response.ok) {
+                this.renderUsers(data.users);
+            } else {
+                usersList.innerHTML = '<div class="error-message show">ユーザー一覧の読み込みに失敗しました</div>';
+            }
+        } catch (error) {
+            console.error('Load users error:', error);
+            usersList.innerHTML = '<div class="error-message show">ユーザー一覧の読み込みに失敗しました</div>';
+        }
+    }
+
+    renderUsers(users) {
+        const usersList = document.getElementById('usersList');
+
+        if (users.length === 0) {
+            usersList.innerHTML = '<div class="loading">ユーザーがいません</div>';
+            return;
+        }
+
+        usersList.innerHTML = users.map(user => `
+            <div class="user-item">
+                <div class="user-info">
+                    <h4>
+                        ${this.escapeHtml(user.display_name)}
+                        ${user.is_admin ? '<span class="user-badge admin">管理者</span>' : '<span class="user-badge">一般</span>'}
+                    </h4>
+                    <p><strong>ユーザー名:</strong> ${this.escapeHtml(user.username)}</p>
+                    <p><strong>登録日:</strong> ${this.formatDate(user.created_at)}</p>
+                </div>
+                <div class="user-actions">
+                    <button class="btn btn-small btn-primary" onclick="app.editUser(${user.id})">編集</button>
+                    ${user.id !== this.currentUser.id ? 
+                        `<button class="btn btn-small btn-danger" onclick="app.deleteUser(${user.id}, '${this.escapeHtml(user.username)}')">削除</button>` 
+                        : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async createUser() {
+        const userFormError = document.getElementById('userFormError');
+        const userFormSuccess = document.getElementById('userFormSuccess');
+        
+        this.hideMessage(userFormError);
+        this.hideMessage(userFormSuccess);
+
+        const formData = {
+            username: document.getElementById('newUsername').value,
+            displayName: document.getElementById('newDisplayName').value,
+            password: document.getElementById('newPassword').value,
+            isAdmin: document.getElementById('newIsAdmin').checked
+        };
+
+        try {
+            const response = await fetch('/api/users', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                this.showSuccess(userFormSuccess, 'ユーザーを作成しました');
+                this.clearUserForm();
+                this.loadUsers();
+            } else {
+                this.showError(userFormError, data.error || '作成に失敗しました');
+            }
+        } catch (error) {
+            console.error('Create user error:', error);
+            this.showError(userFormError, '作成に失敗しました');
+        }
+    }
+
+    async editUser(userId) {
+        try {
+            const response = await fetch(`/api/users/${userId}`);
+            const user = await response.json();
+
+            if (response.ok) {
+                this.currentEditingUser = user;
+                document.getElementById('editUserId').value = user.id;
+                document.getElementById('editDisplayName').value = user.display_name;
+                document.getElementById('editPassword').value = '';
+                document.getElementById('editIsAdmin').checked = user.is_admin;
+
+                this.hideMessage(document.getElementById('editUserError'));
+                this.hideMessage(document.getElementById('editUserSuccess'));
+
+                document.getElementById('userEditModal').classList.remove('hidden');
+            }
+        } catch (error) {
+            console.error('Edit user error:', error);
+            alert('ユーザー情報の取得に失敗しました');
+        }
+    }
+
+    async updateUser() {
+        const editUserError = document.getElementById('editUserError');
+        const editUserSuccess = document.getElementById('editUserSuccess');
+        
+        this.hideMessage(editUserError);
+        this.hideMessage(editUserSuccess);
+
+        const userId = document.getElementById('editUserId').value;
+        const formData = {
+            displayName: document.getElementById('editDisplayName').value,
+            isAdmin: document.getElementById('editIsAdmin').checked
+        };
+
+        const password = document.getElementById('editPassword').value;
+        if (password) {
+            formData.password = password;
+        }
+
+        try {
+            const response = await fetch(`/api/users/${userId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                this.showSuccess(editUserSuccess, 'ユーザーを更新しました');
+                setTimeout(() => {
+                    this.closeUserModal();
+                    this.loadUsers();
+                }, 1500);
+            } else {
+                this.showError(editUserError, data.error || '更新に失敗しました');
+            }
+        } catch (error) {
+            console.error('Update user error:', error);
+            this.showError(editUserError, '更新に失敗しました');
+        }
+    }
+
+    async deleteUser(userId, username) {
+        if (!confirm(`ユーザー「${username}」を削除しますか？\nこの操作は元に戻せません。`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/users/${userId}`, {
+                method: 'DELETE'
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                alert('ユーザーを削除しました');
+                this.loadUsers();
+            } else {
+                alert(data.error || '削除に失敗しました');
+            }
+        } catch (error) {
+            console.error('Delete user error:', error);
+            alert('削除に失敗しました');
+        }
+    }
+
+    clearUserForm() {
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newDisplayName').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('newIsAdmin').checked = false;
+        
+        this.hideMessage(document.getElementById('userFormError'));
+        this.hideMessage(document.getElementById('userFormSuccess'));
+    }
+
+    closeUserModal() {
+        document.getElementById('userEditModal').classList.add('hidden');
+        this.currentEditingUser = null;
     }
 }
 
