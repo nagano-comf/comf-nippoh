@@ -460,8 +460,10 @@ class NippohApp {
         const adminElements = document.querySelectorAll('.admin-only');
         adminElements.forEach(element => {
             if (isAdmin) {
+                element.classList.remove('hidden');
                 element.classList.add('show-admin');
             } else {
+                element.classList.add('hidden');
                 element.classList.remove('show-admin');
             }
         });

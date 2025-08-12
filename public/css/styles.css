@@ -536,11 +536,11 @@ body {
 }
 
 .admin-only.show-admin {
-    display: block;
+    display: block !important;
 }
 
 .tab-button.admin-only.show-admin {
-    display: inline-flex;
+    display: inline-flex !important;
 }
 
 /* User Management Styles */
