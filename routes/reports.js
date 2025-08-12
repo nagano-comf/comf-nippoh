@@ -7,20 +7,43 @@ const router = express.Router();
 // Apply authentication middleware to all routes
 router.use(requireAuth);
 
-// Get all reports for the current user
+// Get reports (all for admin, only own for regular users)
 router.get('/', async (req, res) => {
     try {
-        const userId = req.session.userId;
-        const { page = 1, limit = 10, startDate, endDate } = req.query;
+        const currentUserId = req.session.userId;
+        const { page = 1, limit = 50, startDate, endDate, userId, viewAll } = req.query;
+        
+        // Check if current user is admin
+        const adminCheck = await query(
+            'SELECT is_admin FROM users WHERE id = $1',
+            [currentUserId]
+        );
+        const isAdmin = adminCheck.rows[0]?.is_admin || false;
         
         let queryText = `
-            SELECT r.*, u.display_name 
+            SELECT r.*, u.display_name, u.username 
             FROM reports r 
             JOIN users u ON r.user_id = u.id 
-            WHERE r.user_id = $1
         `;
-        const queryParams = [userId];
-        let paramCount = 1;
+        const queryParams = [];
+        let paramCount = 0;
+        
+        // Determine which reports to show
+        if (isAdmin && viewAll === 'true') {
+            // Admin viewing all reports - no user filter by default
+            if (userId) {
+                paramCount++;
+                queryText += ` WHERE r.user_id = $${paramCount}`;
+                queryParams.push(userId);
+            } else {
+                queryText += ` WHERE 1=1`; // Always true, to maintain consistent WHERE structure
+            }
+        } else {
+            // Regular user or admin viewing only their own reports
+            paramCount++;
+            queryText += ` WHERE r.user_id = $${paramCount}`;
+            queryParams.push(currentUserId);
+        }
 
         // Add date filters if provided
         if (startDate) {
@@ -47,6 +70,7 @@ router.get('/', async (req, res) => {
 
         res.json({
             reports: result.rows,
+            isAdmin: isAdmin,
             pagination: {
                 page: parseInt(page),
                 limit: parseInt(limit),

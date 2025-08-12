@@ -56,6 +56,15 @@ class NippohApp {
             this.clearFilter();
         });
 
+        // Admin view controls
+        document.getElementById('viewAllReports').addEventListener('change', (e) => {
+            this.toggleAllReportsView(e.target.checked);
+        });
+
+        document.getElementById('userFilter').addEventListener('change', () => {
+            this.loadReports();
+        });
+
         // Load report when date changes
         document.getElementById('reportDate').addEventListener('change', () => {
             this.loadReportForDate();
@@ -164,6 +173,11 @@ class NippohApp {
         
         // Show admin-only elements if user is admin
         this.toggleAdminElements(this.currentUser.isAdmin);
+        
+        // Load user list for filter if admin
+        if (this.currentUser.isAdmin) {
+            this.loadUsersForFilter();
+        }
         
         this.loadReports();
     }
@@ -306,16 +320,27 @@ class NippohApp {
         try {
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
-
+            
             let url = '/api/reports?limit=50';
             if (startDate) url += `&startDate=${startDate}`;
             if (endDate) url += `&endDate=${endDate}`;
+            
+            // Admin-specific parameters
+            const viewAllReports = document.getElementById('viewAllReports').checked;
+            const selectedUserId = document.getElementById('userFilter').value;
+            
+            if (this.currentUser.isAdmin && viewAllReports) {
+                url += '&viewAll=true';
+                if (selectedUserId) {
+                    url += `&userId=${selectedUserId}`;
+                }
+            }
 
             const response = await fetch(url);
             const data = await response.json();
 
             if (response.ok) {
-                this.renderReports(data.reports);
+                this.renderReports(data.reports, data.isAdmin && viewAllReports);
             } else {
                 reportsList.innerHTML = '<div class="error-message show">日報の読み込みに失敗しました</div>';
             }
@@ -325,7 +350,7 @@ class NippohApp {
         }
     }
 
-    renderReports(reports) {
+    renderReports(reports, showAllUsers = false) {
         const reportsList = document.getElementById('reportsList');
 
         if (reports.length === 0) {
@@ -338,6 +363,7 @@ class NippohApp {
                 <div class="report-header">
                     <div class="report-date">${this.formatDate(report.report_date)}</div>
                     <div class="report-hours">${report.hours_worked}時間</div>
+                    ${showAllUsers ? `<div class="report-user">👤 ${this.escapeHtml(report.display_name)}</div>` : ''}
                 </div>
                 <div class="report-content">
                     <h4>作業内容</h4>
@@ -350,8 +376,10 @@ class NippohApp {
                     </div>
                 ` : ''}
                 <div class="report-actions">
-                    <button class="btn btn-small btn-primary" onclick="app.editReport(${report.id})">編集</button>
-                    <button class="btn btn-small btn-danger" onclick="app.deleteReport(${report.id})">削除</button>
+                    ${!showAllUsers || report.user_id === this.currentUser.id ? `
+                        <button class="btn btn-small btn-primary" onclick="app.editReport(${report.id})">編集</button>
+                        <button class="btn btn-small btn-danger" onclick="app.deleteReport(${report.id})">削除</button>
+                    ` : ''}
                 </div>
             </div>
         `).join('');
@@ -396,11 +424,6 @@ class NippohApp {
         }
     }
 
-    clearFilter() {
-        document.getElementById('startDate').value = '';
-        document.getElementById('endDate').value = '';
-        this.loadReports();
-    }
 
     formatDate(dateString) {
         const date = new Date(dateString);
@@ -634,6 +657,51 @@ class NippohApp {
     closeUserModal() {
         document.getElementById('userEditModal').classList.add('hidden');
         this.currentEditingUser = null;
+    }
+
+    // Admin Reports Management Methods
+    async loadUsersForFilter() {
+        try {
+            const response = await fetch('/api/users');
+            const data = await response.json();
+
+            if (response.ok) {
+                const userFilter = document.getElementById('userFilter');
+                // Clear existing options except the first one (全員)
+                userFilter.innerHTML = '<option value="">全員</option>';
+                
+                data.users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.id;
+                    option.textContent = user.display_name;
+                    userFilter.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Load users for filter error:', error);
+        }
+    }
+
+    toggleAllReportsView(showAll) {
+        const userFilterGroup = document.getElementById('userFilterGroup');
+        
+        if (showAll && this.currentUser.isAdmin) {
+            userFilterGroup.classList.add('show-admin');
+        } else {
+            userFilterGroup.classList.remove('show-admin');
+            document.getElementById('userFilter').value = ''; // Reset filter
+        }
+        
+        this.loadReports();
+    }
+
+    clearFilter() {
+        document.getElementById('startDate').value = '';
+        document.getElementById('endDate').value = '';
+        document.getElementById('userFilter').value = '';
+        document.getElementById('viewAllReports').checked = false;
+        this.toggleAllReportsView(false);
+        this.loadReports();
     }
 }
 

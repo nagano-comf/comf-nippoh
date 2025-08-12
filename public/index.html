@@ -80,13 +80,39 @@
                     <div class="list-container">
                         <h2>日報一覧</h2>
                         <div class="list-controls">
+                            <!-- Admin View Toggle -->
+                            <div id="adminViewControls" class="admin-view-controls admin-only hidden">
+                                <label>
+                                    <input type="checkbox" id="viewAllReports">
+                                    全ユーザーの日報を表示
+                                </label>
+                            </div>
+                            
+                            <!-- Filters -->
                             <div class="filter-controls">
-                                <label for="startDate">開始日:</label>
-                                <input type="date" id="startDate">
-                                <label for="endDate">終了日:</label>
-                                <input type="date" id="endDate">
-                                <button id="filterBtn" class="btn btn-secondary">絞込</button>
-                                <button id="clearFilter" class="btn btn-secondary">クリア</button>
+                                <!-- User Filter (admin only when viewing all) -->
+                                <div id="userFilterGroup" class="filter-group admin-only hidden">
+                                    <label for="userFilter">ユーザー:</label>
+                                    <select id="userFilter">
+                                        <option value="">全員</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Date Filters -->
+                                <div class="filter-group">
+                                    <label for="startDate">開始日:</label>
+                                    <input type="date" id="startDate">
+                                </div>
+                                <div class="filter-group">
+                                    <label for="endDate">終了日:</label>
+                                    <input type="date" id="endDate">
+                                </div>
+                                
+                                <!-- Filter Buttons -->
+                                <div class="filter-actions">
+                                    <button id="filterBtn" class="btn btn-secondary">絞込</button>
+                                    <button id="clearFilter" class="btn btn-secondary">クリア</button>
+                                </div>
                             </div>
                         </div>
                         <div id="reportsList" class="reports-list">
