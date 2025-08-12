@@ -752,6 +752,68 @@ body {
     font-size: var(--font-size-lg);
 }
 
+/* Settings Styles */
+.settings-container {
+    max-width: 800px;
+}
+
+.settings-section {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: var(--space-xl);
+    margin-bottom: var(--space-xl);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+}
+
+.settings-section h3 {
+    margin: 0 0 var(--space-lg) 0;
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: var(--font-size-xl);
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--border-light);
+}
+
+.settings-section .form-group {
+    margin-bottom: var(--space-lg);
+}
+
+.settings-section .form-group:last-of-type {
+    margin-bottom: var(--space-xl);
+}
+
+.settings-section .form-actions {
+    margin-top: var(--space-xl);
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--border-light);
+}
+
+/* Password strength indicator */
+.password-strength {
+    margin-top: var(--space-sm);
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+.password-strength.weak {
+    color: var(--accent-danger);
+}
+
+.password-strength.medium {
+    color: var(--accent-warning);
+}
+
+.password-strength.strong {
+    color: var(--accent-success);
+}
+
+/* Password field focus states */
+.settings-section .form-group input[type="password"]:focus {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
 /* Modal Styles */
 .modal {
     position: fixed;

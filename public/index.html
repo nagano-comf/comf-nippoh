@@ -46,6 +46,7 @@
                     <button id="listTab" class="tab-button">日報一覧</button>
                     <button id="statsTab" class="tab-button admin-only hidden">稼働統計</button>
                     <button id="usersTab" class="tab-button admin-only hidden">ユーザー管理</button>
+                    <button id="settingsTab" class="tab-button">設定</button>
                 </div>
 
                 <!-- Report Form Tab -->
@@ -177,6 +178,38 @@
                             <div id="userStatsTable" class="stats-table">
                                 <!-- User statistics will be loaded here -->
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settingsContent" class="tab-content hidden">
+                    <div class="settings-container">
+                        <h2>設定</h2>
+                        
+                        <!-- Password Change Section -->
+                        <div class="settings-section">
+                            <h3>パスワード変更</h3>
+                            <form id="changePasswordForm">
+                                <div class="form-group">
+                                    <label for="currentPassword">現在のパスワード:</label>
+                                    <input type="password" id="currentPassword" name="currentPassword" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="newPassword">新しいパスワード:</label>
+                                    <input type="password" id="newPassword" name="newPassword" required minlength="4">
+                                </div>
+                                <div class="form-group">
+                                    <label for="confirmPassword">新しいパスワード（確認）:</label>
+                                    <input type="password" id="confirmPassword" name="confirmPassword" required minlength="4">
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">パスワードを変更</button>
+                                    <button type="button" id="cancelPasswordChange" class="btn btn-secondary">キャンセル</button>
+                                </div>
+                                <div id="changePasswordError" class="error-message"></div>
+                                <div id="changePasswordSuccess" class="success-message"></div>
+                            </form>
                         </div>
                     </div>
                 </div>

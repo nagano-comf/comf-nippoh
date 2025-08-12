@@ -41,6 +41,10 @@ class NippohApp {
             this.switchTab('users');
         });
 
+        document.getElementById('settingsTab').addEventListener('click', () => {
+            this.switchTab('settings');
+        });
+
         // Report form
         document.getElementById('reportForm').addEventListener('submit', (e) => {
             e.preventDefault();
@@ -112,6 +116,16 @@ class NippohApp {
 
         document.getElementById('clearStatsFilter').addEventListener('click', () => {
             this.clearStatsFilter();
+        });
+
+        // Settings events
+        document.getElementById('changePasswordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.changePassword();
+        });
+
+        document.getElementById('cancelPasswordChange').addEventListener('click', () => {
+            this.clearPasswordForm();
         });
     }
 
@@ -222,6 +236,10 @@ class NippohApp {
             document.getElementById('usersTab').classList.add('active');
             document.getElementById('usersContent').classList.remove('hidden');
             this.loadUsers();
+        } else if (tabName === 'settings') {
+            document.getElementById('settingsTab').classList.add('active');
+            document.getElementById('settingsContent').classList.remove('hidden');
+            this.clearPasswordForm();
         }
     }
 
@@ -799,6 +817,74 @@ class NippohApp {
         document.getElementById('statsStartDate').value = '';
         document.getElementById('statsEndDate').value = '';
         this.loadStats();
+    }
+
+    // Settings Methods
+    async changePassword() {
+        const changePasswordError = document.getElementById('changePasswordError');
+        const changePasswordSuccess = document.getElementById('changePasswordSuccess');
+        
+        this.hideMessage(changePasswordError);
+        this.hideMessage(changePasswordSuccess);
+
+        const currentPassword = document.getElementById('currentPassword').value;
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+
+        // Client-side validation
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            this.showError(changePasswordError, 'すべてのフィールドを入力してください');
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            this.showError(changePasswordError, '新しいパスワードが一致しません');
+            return;
+        }
+
+        if (newPassword.length < 4) {
+            this.showError(changePasswordError, 'パスワードは4文字以上である必要があります');
+            return;
+        }
+
+        if (currentPassword === newPassword) {
+            this.showError(changePasswordError, '新しいパスワードは現在のパスワードと異なる必要があります');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/change-password', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    currentPassword: currentPassword,
+                    newPassword: newPassword
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                this.showSuccess(changePasswordSuccess, 'パスワードを変更しました');
+                this.clearPasswordForm();
+            } else {
+                this.showError(changePasswordError, data.error || 'パスワードの変更に失敗しました');
+            }
+        } catch (error) {
+            console.error('Change password error:', error);
+            this.showError(changePasswordError, 'パスワードの変更に失敗しました');
+        }
+    }
+
+    clearPasswordForm() {
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+        
+        this.hideMessage(document.getElementById('changePasswordError'));
+        this.hideMessage(document.getElementById('changePasswordSuccess'));
     }
 }
 
