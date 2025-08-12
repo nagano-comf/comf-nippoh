@@ -44,6 +44,7 @@
                 <div class="tabs">
                     <button id="reportTab" class="tab-button active">日報入力</button>
                     <button id="listTab" class="tab-button">日報一覧</button>
+                    <button id="statsTab" class="tab-button admin-only hidden">稼働統計</button>
                     <button id="usersTab" class="tab-button admin-only hidden">ユーザー管理</button>
                 </div>
 
@@ -120,6 +121,62 @@
                         </div>
                         <div id="reportsList" class="reports-list">
                             <!-- Reports will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Tab -->
+                <div id="statsContent" class="tab-content hidden">
+                    <div class="stats-container">
+                        <h2>稼働時間統計</h2>
+                        
+                        <!-- Period Filter -->
+                        <div class="stats-filters">
+                            <div class="filter-controls">
+                                <div class="filter-group">
+                                    <label for="statsStartDate">開始日:</label>
+                                    <input type="date" id="statsStartDate">
+                                </div>
+                                <div class="filter-group">
+                                    <label for="statsEndDate">終了日:</label>
+                                    <input type="date" id="statsEndDate">
+                                </div>
+                                <div class="filter-actions">
+                                    <button id="loadStatsBtn" class="btn btn-primary">統計を更新</button>
+                                    <button id="clearStatsFilter" class="btn btn-secondary">期間クリア</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Overall Statistics -->
+                        <div class="stats-overview">
+                            <h3>全体サマリー</h3>
+                            <div class="stats-summary">
+                                <div class="stat-item">
+                                    <span class="stat-label">総ユーザー数</span>
+                                    <span class="stat-value" id="totalUsers">-</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">総日報数</span>
+                                    <span class="stat-value" id="totalReports">-</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">総稼働時間</span>
+                                    <span class="stat-value" id="totalHours">-</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">1日平均時間</span>
+                                    <span class="stat-value" id="averageHours">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- User Statistics Table -->
+                        <div class="stats-users">
+                            <h3>ユーザー別稼働時間</h3>
+                            <div id="userStatsTable" class="stats-table">
+                                <!-- User statistics will be loaded here -->
+                            </div>
                         </div>
                     </div>
                 </div>

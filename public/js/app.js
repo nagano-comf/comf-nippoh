@@ -33,6 +33,10 @@ class NippohApp {
             this.switchTab('list');
         });
 
+        document.getElementById('statsTab').addEventListener('click', () => {
+            this.switchTab('stats');
+        });
+
         document.getElementById('usersTab').addEventListener('click', () => {
             this.switchTab('users');
         });
@@ -99,6 +103,15 @@ class NippohApp {
             if (e.target.id === 'userEditModal') {
                 this.closeUserModal();
             }
+        });
+
+        // Statistics events
+        document.getElementById('loadStatsBtn').addEventListener('click', () => {
+            this.loadStats();
+        });
+
+        document.getElementById('clearStatsFilter').addEventListener('click', () => {
+            this.clearStatsFilter();
         });
     }
 
@@ -201,6 +214,10 @@ class NippohApp {
             document.getElementById('listTab').classList.add('active');
             document.getElementById('listContent').classList.remove('hidden');
             this.loadReports();
+        } else if (tabName === 'stats') {
+            document.getElementById('statsTab').classList.add('active');
+            document.getElementById('statsContent').classList.remove('hidden');
+            this.loadStats();
         } else if (tabName === 'users') {
             document.getElementById('usersTab').classList.add('active');
             document.getElementById('usersContent').classList.remove('hidden');
@@ -704,6 +721,84 @@ class NippohApp {
         document.getElementById('viewAllReports').checked = false;
         this.toggleAllReportsView(false);
         this.loadReports();
+    }
+
+    // Statistics Methods
+    async loadStats() {
+        const userStatsTable = document.getElementById('userStatsTable');
+        userStatsTable.innerHTML = '<div class="loading-stats">統計を読み込み中...</div>';
+
+        try {
+            const startDate = document.getElementById('statsStartDate').value;
+            const endDate = document.getElementById('statsEndDate').value;
+            
+            let url = '/api/reports/stats';
+            const params = [];
+            if (startDate) params.push(`startDate=${startDate}`);
+            if (endDate) params.push(`endDate=${endDate}`);
+            if (params.length > 0) url += `?${params.join('&')}`;
+
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if (response.ok) {
+                this.renderStats(data);
+            } else {
+                userStatsTable.innerHTML = '<div class="loading-stats">統計の読み込みに失敗しました</div>';
+            }
+        } catch (error) {
+            console.error('Load stats error:', error);
+            userStatsTable.innerHTML = '<div class="loading-stats">統計の読み込みに失敗しました</div>';
+        }
+    }
+
+    renderStats(data) {
+        // Update overall statistics
+        document.getElementById('totalUsers').textContent = data.overall.total_users;
+        document.getElementById('totalReports').textContent = data.overall.total_reports;
+        document.getElementById('totalHours').textContent = `${data.overall.total_hours.toFixed(1)}h`;
+        document.getElementById('averageHours').textContent = `${data.overall.average_hours_per_report.toFixed(1)}h`;
+
+        // Render user statistics table
+        const userStatsTable = document.getElementById('userStatsTable');
+        
+        if (data.users.length === 0) {
+            userStatsTable.innerHTML = '<div class="loading-stats">データがありません</div>';
+            return;
+        }
+
+        const tableHtml = `
+            <table>
+                <thead>
+                    <tr>
+                        <th>ユーザー名</th>
+                        <th>表示名</th>
+                        <th class="numeric-cell">日報数</th>
+                        <th class="numeric-cell">総稼働時間</th>
+                        <th class="numeric-cell">平均時間/日</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.users.map(user => `
+                        <tr>
+                            <td>${this.escapeHtml(user.username)}</td>
+                            <td class="user-name">${this.escapeHtml(user.display_name)}</td>
+                            <td class="numeric-cell">${user.report_count}</td>
+                            <td class="numeric-cell hours-cell">${user.total_hours.toFixed(1)}h</td>
+                            <td class="numeric-cell">${user.average_hours.toFixed(1)}h</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+
+        userStatsTable.innerHTML = tableHtml;
+    }
+
+    clearStatsFilter() {
+        document.getElementById('statsStartDate').value = '';
+        document.getElementById('statsEndDate').value = '';
+        this.loadStats();
     }
 }
 

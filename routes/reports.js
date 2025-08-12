@@ -184,4 +184,99 @@ router.delete('/:id', async (req, res) => {
     }
 });
 
+// Get working hours statistics (Admin only)
+router.get('/stats', async (req, res) => {
+    try {
+        const currentUserId = req.session.userId;
+        const { startDate, endDate } = req.query;
+        
+        // Check if current user is admin
+        const adminCheck = await query(
+            'SELECT is_admin FROM users WHERE id = $1',
+            [currentUserId]
+        );
+        const isAdmin = adminCheck.rows[0]?.is_admin || false;
+        
+        if (!isAdmin) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        let queryText = `
+            SELECT 
+                u.id as user_id,
+                u.username,
+                u.display_name,
+                COUNT(r.id) as report_count,
+                COALESCE(SUM(r.hours_worked), 0) as total_hours,
+                COALESCE(AVG(r.hours_worked), 0) as average_hours
+            FROM users u
+            LEFT JOIN reports r ON u.id = r.user_id
+        `;
+        
+        const queryParams = [];
+        let paramCount = 0;
+        
+        // Add date filters if provided
+        if (startDate || endDate) {
+            queryText += ' WHERE ';
+            if (startDate) {
+                paramCount++;
+                queryText += `r.report_date >= $${paramCount}`;
+                queryParams.push(startDate);
+            }
+            if (endDate) {
+                if (startDate) queryText += ' AND ';
+                paramCount++;
+                queryText += `r.report_date <= $${paramCount}`;
+                queryParams.push(endDate);
+            }
+        }
+        
+        queryText += `
+            GROUP BY u.id, u.username, u.display_name
+            ORDER BY total_hours DESC
+        `;
+        
+        const result = await query(queryText, queryParams);
+        
+        // Calculate overall statistics
+        const overallStats = await query(`
+            SELECT 
+                COUNT(DISTINCT u.id) as total_users,
+                COUNT(r.id) as total_reports,
+                COALESCE(SUM(r.hours_worked), 0) as total_hours,
+                COALESCE(AVG(r.hours_worked), 0) as average_hours_per_report
+            FROM users u
+            LEFT JOIN reports r ON u.id = r.user_id
+            ${startDate || endDate ? 'WHERE ' + 
+                (startDate ? `r.report_date >= '${startDate}'` : '') +
+                (startDate && endDate ? ' AND ' : '') +
+                (endDate ? `r.report_date <= '${endDate}'` : '')
+                : ''}
+        `);
+        
+        res.json({
+            users: result.rows.map(row => ({
+                ...row,
+                total_hours: parseFloat(row.total_hours),
+                average_hours: parseFloat(row.average_hours),
+                report_count: parseInt(row.report_count)
+            })),
+            overall: {
+                total_users: parseInt(overallStats.rows[0].total_users),
+                total_reports: parseInt(overallStats.rows[0].total_reports),
+                total_hours: parseFloat(overallStats.rows[0].total_hours),
+                average_hours_per_report: parseFloat(overallStats.rows[0].average_hours_per_report)
+            },
+            period: {
+                startDate: startDate || null,
+                endDate: endDate || null
+            }
+        });
+    } catch (error) {
+        console.error('Get stats error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
 module.exports = router;
