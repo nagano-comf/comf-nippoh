@@ -36,13 +36,22 @@ router.post('/login', async (req, res) => {
         req.session.username = user.username;
         req.session.displayName = user.display_name;
 
-        res.json({ 
-            success: true, 
-            user: { 
-                id: user.id, 
-                username: user.username, 
-                displayName: user.display_name 
-            } 
+        // Save session explicitly before responding
+        req.session.save((err) => {
+            if (err) {
+                console.error('Session save error:', err);
+                return res.status(500).json({ error: 'Session error' });
+            }
+            
+            console.log('Session saved successfully for user:', user.username);
+            res.json({ 
+                success: true, 
+                user: { 
+                    id: user.id, 
+                    username: user.username, 
+                    displayName: user.display_name 
+                } 
+            });
         });
     } catch (error) {
         console.error('Login error:', error);
@@ -56,7 +65,7 @@ router.post('/logout', (req, res) => {
         if (err) {
             return res.status(500).json({ error: 'Could not log out' });
         }
-        res.clearCookie('connect.sid');
+        res.clearCookie('nippoh.sid');
         res.json({ success: true });
     });
 });
@@ -118,9 +127,14 @@ router.post('/register', requireAuth, async (req, res) => {
 
 // Middleware to require authentication
 function requireAuth(req, res, next) {
+    console.log('Auth check - Session ID exists:', !!req.sessionID);
+    console.log('Auth check - User ID in session:', req.session.userId);
+    console.log('Auth check - Session data:', JSON.stringify(req.session, null, 2));
+    
     if (req.session.userId) {
         next();
     } else {
+        console.log('Authentication failed - no userId in session');
         res.status(401).json({ error: 'Authentication required' });
     }
 }

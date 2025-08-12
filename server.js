@@ -10,6 +10,11 @@ const { pool, initializeDatabase } = require('./db/database');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust proxy for Heroku
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 // Initialize database
 initializeDatabase().catch(console.error);
 
@@ -20,6 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Session configuration
 app.use(session({
+    name: 'nippoh.sid',
     store: new pgSession({
         pool: pool,
         tableName: 'session'
@@ -30,7 +36,8 @@ app.use(session({
     cookie: {
         secure: process.env.NODE_ENV === 'production',
         httpOnly: true,
-        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        sameSite: 'lax'
     }
 }));
 
